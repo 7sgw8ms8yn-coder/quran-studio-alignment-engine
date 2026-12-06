@@ -19,8 +19,3 @@ __pycache__/
 quran-model-output.txt
 .local-api-key
 alignment-response.json
-
-# Cloudflare / Node
-node_modules/
-.wrangler/
-.dev.vars
