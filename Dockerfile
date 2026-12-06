@@ -16,6 +16,11 @@ RUN pip install \
     --no-cache-dir \
     -r requirements.txt
 
+# Bake the speech model into the image so a sleeping container doesn't
+# re-download it from Hugging Face every time it wakes up.
+ENV HF_HOME=/opt/hf-cache
+RUN python -c "from faster_whisper import WhisperModel; WhisperModel('OdyAsh/faster-whisper-base-ar-quran', device='cpu', compute_type='int8')"
+
 COPY app ./app
 
 RUN mkdir -p /tmp/quran-studio
