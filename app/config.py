@@ -8,8 +8,10 @@ class Settings(BaseSettings):
     app_name: str = "Quran Studio AI Alignment Engine"
     environment: str = "development"
 
-    api_key: str = Field(
-        default="development-placeholder-key",
+    # No default: without ALIGNMENT_API_KEY every protected endpoint refuses
+    # requests instead of accepting a well-known placeholder key.
+    api_key: str | None = Field(
+        default=None,
         alias="ALIGNMENT_API_KEY",
     )
 
@@ -24,12 +26,10 @@ class Settings(BaseSettings):
     )
 
     model_name: str = Field(
-        default="small",
+        default="OdyAsh/faster-whisper-base-ar-quran",
         alias="WHISPER_MODEL_NAME",
     )
 
-    model_loaded: bool = False
-    corpus_loaded: bool = False
     engine_version: str = "0.1.0"
 
     model_config = SettingsConfigDict(

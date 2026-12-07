@@ -7,6 +7,8 @@ from typing import Any
 
 from faster_whisper import WhisperModel
 
+from app.config import settings
+
 
 class SpeechRecognitionError(RuntimeError):
     """Raised when the speech-recognition model or transcription fails."""
@@ -296,4 +298,4 @@ class ArabicSpeechRecognizer:
             ) from error
 
 
-speech_recognizer = ArabicSpeechRecognizer()
+speech_recognizer = ArabicSpeechRecognizer(model_name=settings.model_name)
