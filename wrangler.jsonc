@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quran-studio-alignment-engine",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+
+  // Non-secret settings passed into the container. ALIGNMENT_API_KEY is a secret:
+  // set it with `npx wrangler secret put ALIGNMENT_API_KEY` or in the dashboard.
+  "vars": {
+    "MAXIMUM_UPLOAD_MB": "50",
+    "ENVIRONMENT": "production"
+  },
+
+  // Production container. One instance only: alignment jobs are kept in memory,
+  // so every request must reach the same container.
+  "containers": [
+    {
+      "class_name": "AlignmentEngine",
+      "image": "./Dockerfile",
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ALIGNMENT_ENGINE", "class_name": "AlignmentEngine" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AlignmentEngine"] }]
+}
