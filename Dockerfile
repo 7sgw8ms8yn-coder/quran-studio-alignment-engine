@@ -17,9 +17,12 @@ RUN pip install \
     -r requirements.txt
 
 # Bake the speech model into the image so a sleeping container doesn't
-# re-download it from Hugging Face every time it wakes up.
+# re-download it from Hugging Face every time it wakes up. The app reads the
+# same WHISPER_MODEL_NAME, so the baked model is the one it loads.
+ARG WHISPER_MODEL_NAME=OdyAsh/faster-whisper-base-ar-quran
+ENV WHISPER_MODEL_NAME=${WHISPER_MODEL_NAME}
 ENV HF_HOME=/opt/hf-cache
-RUN python -c "from faster_whisper import WhisperModel; WhisperModel('OdyAsh/faster-whisper-base-ar-quran', device='cpu', compute_type='int8')"
+RUN python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.environ['WHISPER_MODEL_NAME'], device='cpu', compute_type='int8')"
 
 COPY app ./app
 

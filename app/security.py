@@ -9,6 +9,12 @@ from app.config import settings
 def verify_api_key(
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
+    if not settings.api_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service is not configured: ALIGNMENT_API_KEY is not set.",
+        )
+
     if not authorization:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

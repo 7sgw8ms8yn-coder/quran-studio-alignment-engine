@@ -36,7 +36,6 @@ from app.services.quran_alignment_service import (
     QuranAlignmentError,
     QuranAlignmentService,
 )
-from app.services.speech_recognition_service import ArabicSpeechRecognizer
 from app.services.quran_corpus_service import (
     QuranCorpus,
     QuranCorpusError,
@@ -65,11 +64,6 @@ VIDEO_EXTENSIONS = {
 ALLOWED_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
 
 
-quran_speech_recognizer = ArabicSpeechRecognizer(
-    model_name="OdyAsh/faster-whisper-base-ar-quran",
-    device="cpu",
-    compute_type="int8",
-)
 
 class EngineState:
     def __init__(self) -> None:
@@ -203,7 +197,7 @@ async def root() -> dict[str, str]:
 )
 async def health() -> HealthResponse:
     corpus_loaded = engine_state.corpus_loaded
-    model_loaded = settings.model_loaded
+    model_loaded = speech_recognizer.is_loaded
 
     fully_ready = corpus_loaded and model_loaded
 
@@ -217,7 +211,8 @@ async def health() -> HealthResponse:
     else:
         message = (
             "The API and verified Quran corpus are ready. "
-            "The speech-recognition model will be connected next."
+            "The speech-recognition model loads on the first "
+            "transcription request."
         )
 
     return HealthResponse(
@@ -509,7 +504,7 @@ async def _execute_quran_alignment(
 
         alignment_service = QuranAlignmentService(
             corpus=corpus,
-            recognizer=quran_speech_recognizer,
+            recognizer=speech_recognizer,
             max_sequence_length=6,
             minimum_match_score=0.58,
         )
@@ -848,7 +843,7 @@ async def align_quran_audio_sync(
 
         alignment_service = QuranAlignmentService(
             corpus=engine_state.quran_corpus,
-            recognizer=quran_speech_recognizer,
+            recognizer=speech_recognizer,
             max_sequence_length=6,
             minimum_match_score=0.58,
         )
