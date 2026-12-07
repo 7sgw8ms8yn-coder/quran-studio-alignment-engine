@@ -26,40 +26,20 @@ Python API foundation for Quran Studio AI.
 The service deliberately returns `not_ready` until the model and verified Quran
 corpus are connected.
 
-## Hosting: Google Cloud Run
+## Hosting: Cloudflare Containers
 
-The FastAPI app runs unchanged from the `Dockerfile`. The image bakes in the
-speech model `OdyAsh/faster-whisper-base-ar-quran` so a cold start doesn't
-re-download it from Hugging Face.
+The FastAPI app runs unchanged inside the Docker image (`Dockerfile`). A small
+Worker (`src/index.ts`) sits in front of it on Cloudflare and starts the
+container on demand; it sleeps after 15 minutes without requests.
 
-Deployment: every push to `main` triggers a Cloud Build build, which builds
-the image and rolls out a new revision of the Cloud Run service. The service
-settings below stay on the service between deploys; change them in the Cloud
-Run console (Edit & deploy new revision), not in this repository.
+- Production: `main` is deployed by Workers Builds with `npx wrangler deploy`.
+- Requires the Cloudflare **Workers Paid** plan (Containers are not on Free).
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| Region | `europe-west1` | Tier 1 pricing |
-| Memory / CPU | 2 GiB / 1 vCPU | Faster-Whisper model plus uploads |
-| Min / max instances | 0 / 1 | Scale to zero; jobs are held in memory, so only one instance may run |
-| Billing | Instance-based (CPU always allocated) | Jobs keep running after the `202` response |
-| Request timeout | 300 s | Uploads only; alignment runs in the background |
-| Authentication | Allow unauthenticated | The app checks its own Bearer key |
+Secrets (set in the dashboard under the Worker's Settings → Variables and
+Secrets, or with `npx wrangler secret put`):
 
-Secrets come from Secret Manager and are exposed as environment variables:
+- `ALIGNMENT_API_KEY` – Bearer key clients must send. The Worker refuses
+  requests with `503` if it is missing.
+- `QF_CLIENT_ID`, `QF_CLIENT_SECRET` – optional Quran Foundation API access.
 
-- `ALIGNMENT_API_KEY` (required): the Bearer key clients must send.
-- `QF_CLIENT_ID`, `QF_CLIENT_SECRET` (optional): Quran Foundation API access.
-
-Costs: with instance-based billing an instance is billed for as long as it is
-up, including up to about 15 idle minutes before it scales to zero. Light use
-stays inside Cloud Run's monthly free tier. Artifact Registry keeps only the
-two newest images (its free tier is 0.5 GB). A budget alert on the billing
-account emails when spending passes £1.
-
-Local development:
-
-```bash
-docker build -t quran-studio-alignment-engine .
-docker run --rm -p 8080:8080 -e PORT=8080 -e ALIGNMENT_API_KEY=local-dev-key quran-studio-alignment-engine
-```
+Local development: `npm install`, then `npx wrangler dev` (needs Docker).
